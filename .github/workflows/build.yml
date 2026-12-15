@@ -7,6 +7,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Seleccionar Xcode 26
+        run: |
+          ls /Applications | grep -i xcode
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)
+          echo "Usando: $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          xcodebuild -showsdks | grep iphoneos
+
       - name: Compilar
         run: |
           set -o pipefail
@@ -23,6 +32,16 @@ jobs:
           mkdir Payload
           cp -R "$APP" Payload/
           zip -r App.ipa Payload
+
+      - name: Verificar SDK
+        run: |
+          APP=$(ls -d Payload/*.app | head -n 1)
+          echo "SDK:"
+          /usr/libexec/PlistBuddy -c "Print :DTSDKName" "$APP/Info.plist"
+          echo "Xcode:"
+          /usr/libexec/PlistBuddy -c "Print :DTXcode" "$APP/Info.plist"
+          echo "UIDesignRequiresCompatibility:"
+          /usr/libexec/PlistBuddy -c "Print :UIDesignRequiresCompatibility" "$APP/Info.plist" || echo "no existe (correcto)"
 
       - name: Mostrar errores
         if: failure()
